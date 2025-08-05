@@ -5,14 +5,33 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AuthLoginRequest;
 use App\Http\Requests\AuthStoreRequest;
 use App\Services\AuthService;
+use Illuminate\Http\JsonResponse;
 
+/**
+ * AuthController sınıfı kullanıcı kimlik doğrulama işlemlerini yönetir
+ *
+ * Bu controller giriş yapma, kayıt olma, çıkış yapma işlemlerini sağlar
+ *
+ */
 class AuthController extends Controller
 {
+    /**
+     * AuthController constructor.
+     *
+     * @param AuthService $authService
+     */
     public function __construct(private AuthService $authService)
     {
     }
 
-    public function login(AuthLoginRequest $request)
+    /**
+     * Kullanıcı giriş işlemini gerçekleştirir.
+     *
+     * @param AuthLoginRequest $request Giriş için gerekli e-posta ve şifre bilgilerini içeren request
+     *
+     * @return JsonResponse Başarılı giriş durumunda token ve kullanıcı bilgileri, başarısız durumda hata mesajı
+     */
+    public function login(AuthLoginRequest $request): JsonResponse
     {
         $user = $this->authService->login($request->email, $request->password);
 
@@ -30,7 +49,17 @@ class AuthController extends Controller
         ]);
     }
 
-    public function store(AuthStoreRequest $request)
+    /**
+     * Yeni kullanıcı kaydı oluşturur.
+     *
+     *
+     * @throws \Throwable DB transaction bir kayıt işlemin de hata varsa rollback atar
+     *
+     * @param AuthStoreRequest $request Kayıt için gerekli ad, e-posta ve şifre bilgilerini içeren request
+     *
+     * @return JsonResponse
+     */
+    public function store(AuthStoreRequest $request): JsonResponse
     {
         $user = $this->authService->store($request->name, $request->email, $request->password);
 
@@ -48,7 +77,14 @@ class AuthController extends Controller
         ]);
     }
 
-    public function logout()
+    /**
+     * Kullanıcının oturumunu sonlandırır.
+     *
+     * Kullanıcının tüm API tokenlarını siler ve çıkış işlemini gerçekleştirir.
+     *
+     * @return JsonResponse
+     */
+    public function logout(): JsonResponse
     {
         request()->user()->tokens()->delete();
         return response()->json([
